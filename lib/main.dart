@@ -9,6 +9,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:ruang_sehat/widgets/bottom_navbar.dart';
 import 'package:ruang_sehat/features/articles/providers/articles_provider.dart';
 import 'package:ruang_sehat/features/articles/presentation/screens/detail_screen.dart';
+import 'package:ruang_sehat/features/articles/presentation/screens/form_article_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -39,13 +40,14 @@ class MyApp extends StatelessWidget {
         initialRoute: SplashScreen.routeName,
 
         // daftar semua page
-        routes: {
-        SplashScreen.routeName: (context) => const SplashScreen(),
-        AuthScreen.routeName: (context) => const AuthScreen(),
-        HomeScreen.routeName: (context) => const HomeScreen(),
-        BottomNavbar.routeName: (context) => const BottomNavbar(),
-        DetailScreen.routeName: (context) => const DetailScreen(),
-      },
+       routes: {
+  SplashScreen.routeName: (context) => const SplashScreen(),
+  AuthScreen.routeName: (context) => const AuthScreen(),
+  HomeScreen.routeName: (context) => const HomeScreen(),
+  BottomNavbar.routeName: (context) => const BottomNavbar(),
+  DetailScreen.routeName: (context) => const DetailScreen(),
+  FormArticleScreen.routeName: (context) => const FormArticleScreen(),
+},
       ), // MaterialApp
     ); // MultiProvider
   }

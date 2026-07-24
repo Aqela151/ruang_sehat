@@ -31,7 +31,11 @@ class FeaturedCard extends StatelessWidget {
 
               return GestureDetector(
                 onTap: () {
-                  Navigator.pushNamed(context, DetailScreen.routeName);
+                  Navigator.pushNamed(
+                    context,
+                    DetailScreen.routeName,
+                    arguments: {'id': article.id},
+                  );
                 },
                 child: SizedBox(
                   width: 260,
@@ -114,16 +118,19 @@ class FeaturedCard extends StatelessWidget {
                                       ), // Text
                                     ],
                                   ), // Row
-                                  Text(
-                                    article.title,
-                                    style: TextStyle(
-                                      color: Colors.black,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w500,
-                                    ), // TextStyle
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                  ), // Text
+                                  Align(
+                                    alignment: AlignmentGeometry.centerLeft,
+                                    child: Text(
+                                      article.title,
+                                      style: TextStyle(
+                                        color: Colors.black,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w500,
+                                      ), // TextStyle
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ), // Text
+                                  ), // Align
                                 ],
                               ), // Column
                             ), // Padding

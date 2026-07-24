@@ -31,10 +31,14 @@ class RecommendedCard extends StatelessWidget {
             final article = provider.articles[index];
 
             return GestureDetector(
-              onTap: () {
-                Navigator.pushNamed(context, DetailScreen.routeName);
-              },
-              child: Card(
+            onTap: () {
+              Navigator.pushNamed(
+                context,
+                DetailScreen.routeName,
+                arguments: {'id': article.id},
+              );
+            },
+            child: Card(
                 color: AppColors.secondary,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
