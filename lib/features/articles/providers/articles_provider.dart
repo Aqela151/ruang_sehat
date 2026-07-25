@@ -11,22 +11,34 @@ class ArticleProvider with ChangeNotifier {
   List<ArticlesModel> _articles = [];
   List<ArticlesModel> _myArticles = [];
   ArticlesModel? _detailArticle;
+  List<ArticlesModel> _featuredArticles = [];
 
   bool _isLoading = false;
   String? _errorMessage;
   String? _successMessage;
+  bool _isFetchingMore = false;
+  int _currentPage = 1;
+  bool _hasNextPage = true;
 
   // Getter
   List<ArticlesModel> get articles => _articles;
   List<ArticlesModel> get myArticles => _myArticles;
   ArticlesModel? get detailArticle => _detailArticle;
+  List<ArticlesModel> get featuredArticles => _featuredArticles;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   String? get successMessage => _successMessage;
+  bool get isFetchingMore => _isFetchingMore;
+  bool get hasNextPage => _hasNextPage;
 
   // Helper
   void _setLoading(bool value) {
     _isLoading = value;
+    notifyListeners();
+  }
+
+  void _setFetchingMore(bool value) {
+    _isFetchingMore = value;
     notifyListeners();
   }
 
@@ -39,24 +51,69 @@ class ArticleProvider with ChangeNotifier {
     return e.toString().replaceAll('Exception: ', '');
   }
 
-  // get all articles
-  Future<void> getArticles() async {
-    _setLoading(true);
+  // get all article (dengan infinite scroll)
+  Future<void> getArticles({bool isRefresh = true}) async {
+    if (isRefresh) {
+      _currentPage = 1;
+      _hasNextPage = true;
+      _setLoading(true);
+    } else {
+      if (!_hasNextPage || _isFetchingMore) return;
+      _setFetchingMore(true);
+    }
+
     _resetMessage();
 
     try {
-      final result = await ArticleServices.getArticles();
+      final result = await ArticleServices.getArticles(
+        page: _currentPage,
+        limit: 5,
+      );
 
-      _articles = result;
+      final List<ArticlesModel> data = result['articles'];
+      final int totalPages = result['totalPages'];
 
-      if (result.isEmpty) {
+      if (isRefresh) {
+        _articles = data;
+
+        // Ambil data dari halaman terakhir untuk Featured
+        if (totalPages > 1) {
+          final lastPageData = await ArticleServices.getArticles(
+            page: totalPages,
+            limit: 5,
+          );
+          final List<ArticlesModel> lastPageArticles = lastPageData['articles'];
+          _featuredArticles = lastPageArticles;
+        } else {
+          // Jika hanya ada 1 halaman, ambil data terbawah dari halaman tersebut
+          _featuredArticles = data.length > 5
+              ? data.sublist(data.length - 5)
+              : List.from(data);
+        }
+      } else {
+        // Tambahkan data baru ke list Recommended
+        _articles.addAll(data);
+      }
+
+      // Atur status halaman berikutnya
+      if (data.isEmpty || data.length < 5) {
+        _hasNextPage = false;
+      } else {
+        _currentPage++;
+      }
+
+      if (data.isEmpty && isRefresh) {
         _errorMessage = "Data artikel kosong";
       }
     } catch (err) {
       _errorMessage = _parseError(err);
-      _articles = [];
+      if (isRefresh) _articles = [];
     } finally {
-      _setLoading(false);
+      if (isRefresh) {
+        _setLoading(false);
+      } else {
+        _setFetchingMore(false);
+      }
     }
   }
 
@@ -173,6 +230,34 @@ class ArticleProvider with ChangeNotifier {
       }
     } catch (e) {
       _errorMessage = 'Terjadi kesalahan koneksi';
+    } finally {
+      _setLoading(false);
+      notifyListeners();
+    }
+  }
+
+  // delete article
+  Future<void> deleteArticle(String id) async {
+    _setLoading(true);
+    _resetMessage();
+
+    try {
+      final result = await ArticleServices.deleteArtikel(id);
+
+      final data = jsonDecode(result.body);
+
+      if (result.statusCode == 200) {
+        await getMyArticles();
+        await getArticles();
+        _successMessage = data['message'] ?? 'Artikel berhasil dihapus';
+      } else if (result.statusCode == 400) {
+        final firstError = data['errors'][0];
+        _errorMessage = firstError['message'] ?? 'Terjadi kesalahan';
+      } else {
+        _errorMessage = data['message'] ?? 'Terjadi kesalahan';
+      }
+    } catch (e) {
+      _errorMessage = _parseError(e);
     } finally {
       _setLoading(false);
       notifyListeners();

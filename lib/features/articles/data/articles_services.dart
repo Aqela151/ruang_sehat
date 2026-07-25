@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 import 'package:ruang_sehat/features/articles/data/articles_model.dart';
 
@@ -12,7 +13,10 @@ class ArticleServices {
   static final String articleBaseUrl = '$baseUrl/article';
 
   // helper private
-  static Future<dynamic> _getRequest(String endpoint) async {
+  static Future<dynamic> _getRequest(
+    String endpoint, {
+    Map<String, String>? queryParameters,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
 
     final token = prefs.getString('token');
@@ -21,7 +25,13 @@ class ArticleServices {
       throw Exception('Token tidak ditemukan');
     }
 
-    final url = Uri.parse('$articleBaseUrl$endpoint');
+    var urlString = '$articleBaseUrl$endpoint';
+    if (queryParameters != null && queryParameters.isNotEmpty) {
+      final queryString = Uri(queryParameters: queryParameters).query;
+      urlString += '?$queryString';
+    }
+
+    final url = Uri.parse(urlString);
 
     final response = await http.get(
       url,
@@ -31,6 +41,15 @@ class ArticleServices {
       },
     );
 
+    // ===================== DEBUG =====================
+    print("========================================");
+    print("URL      : $url");
+    print("TOKEN    : $token");
+    print("STATUS   : ${response.statusCode}");
+    print("BODY     : ${response.body}");
+    print("========================================");
+    // =================================================
+
     if (response.statusCode != 200) {
       throw Exception('Server error: ${response.statusCode}');
     }
@@ -39,6 +58,9 @@ class ArticleServices {
 
     try {
       decoded = jsonDecode(response.body);
+
+      // DEBUG RESPONSE JSON
+      print("DECODED  : $decoded");
     } catch (_) {
       throw Exception('Format response tidak valid');
     }
@@ -46,20 +68,41 @@ class ArticleServices {
     return decoded['data'];
   }
 
-  // get all articles
-  static Future<List<ArticlesModel>> getArticles() async {
-    final data = await _getRequest('');
+  // get all articles (dengan pagination)
+  static Future<Map<String, dynamic>> getArticles({
+    int page = 1,
+    int limit = 10,
+  }) async {
+    print("========== GET ALL ARTICLES ==========");
+
+    final data = await _getRequest(
+      '',
+      queryParameters: {'page': page.toString(), 'limit': limit.toString()},
+    );
+
+    print("DATA ARTICLE : $data");
 
     final List articles = data['articles'] ?? [];
 
-    return articles.map((e) => ArticlesModel.fromJson(e)).toList();
+    print("JUMLAH ARTICLE : ${articles.length}");
+
+    return {
+      'articles': articles.map((e) => ArticlesModel.fromJson(e)).toList(),
+      'totalPages': data['totalPages'] ?? 1,
+    };
   }
 
   // get my articles
   static Future<List<ArticlesModel>> getMyArticles() async {
+    print("========== GET MY ARTICLES ==========");
+
     final data = await _getRequest('/user');
 
+    print("DATA MY ARTICLE : $data");
+
     final List articles = data['articles'] ?? [];
+
+    print("JUMLAH MY ARTICLE : ${articles.length}");
 
     return articles.map((e) => ArticlesModel.fromJson(e)).toList();
   }
@@ -69,6 +112,20 @@ class ArticleServices {
     final data = await _getRequest('/$id');
 
     return ArticlesModel.fromJson(data);
+  }
+
+  static MediaType _getImageContentType(String path) {
+    final ext = path.split('.').last.toLowerCase();
+    switch (ext) {
+      case 'png':
+        return MediaType('image', 'png');
+      case 'webp':
+        return MediaType('image', 'webp');
+      case 'jpg':
+      case 'jpeg':
+      default:
+        return MediaType('image', 'jpeg');
+    }
   }
 
   // create article
@@ -90,7 +147,14 @@ class ArticleServices {
     request.fields['description'] = description;
     request.fields['date'] = DateTime.now().toIso8601String();
     request.fields['category'] = category;
-    request.files.add(await http.MultipartFile.fromPath('image', image.path));
+
+    request.files.add(
+      await http.MultipartFile.fromPath(
+        'image',
+        image.path,
+        contentType: _getImageContentType(image.path),
+      ),
+    );
 
     return await request.send();
   }
@@ -121,9 +185,33 @@ class ArticleServices {
       request.fields['category'] = category;
     }
     if (image != null) {
-      request.files.add(await http.MultipartFile.fromPath('image', image.path));
+      request.files.add(
+        await http.MultipartFile.fromPath(
+          'image',
+          image.path,
+          contentType: _getImageContentType(image.path),
+        ),
+      );
     }
 
     return await request.send();
+  }
+
+  // delete article
+  static Future<http.Response> deleteArtikel(String id) async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('token');
+
+    var url = Uri.parse('$articleBaseUrl/delete/$id');
+
+    final response = await http.delete(
+      url,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    return response;
   }
 }
