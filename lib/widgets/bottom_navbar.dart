@@ -5,7 +5,7 @@ import 'package:ruang_sehat/features/articles/presentation/screens/my_articles_s
 import 'package:ruang_sehat/theme/app_colors.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:ruang_sehat/features/articles/providers/articles_provider.dart';
-import 'package:ruang_sehat/features/auth/providers/auth_provider.dart';
+import 'package:ruang_sehat/features/profile/screens/profile_screen.dart';
 
 class BottomNavbar extends StatefulWidget {
   const BottomNavbar({super.key});
@@ -23,6 +23,7 @@ class _BottomNavbarState extends State<BottomNavbar> {
   List<Widget> get _pages => [
         const HomeScreen(),
         const MyArticlesScreen(),
+        const ProfileScreen(),
       ];
 
   @override
@@ -31,24 +32,9 @@ class _BottomNavbarState extends State<BottomNavbar> {
 
     Future.microtask(() {
       final articleProvider = context.read<ArticleProvider>();
-      final authProvider = context.read<AuthProvider>();
       articleProvider.getArticles();
       articleProvider.getMyArticles();
-      authProvider.getProfile();
     });
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-
-    if (_isFirstLoad) {
-      final args = ModalRoute.of(context)?.settings.arguments;
-      if (args != null && args is int) {
-        _selectedIndex = args;
-      }
-      _isFirstLoad = false;
-    }
   }
 
   @override
@@ -75,6 +61,10 @@ class _BottomNavbarState extends State<BottomNavbar> {
           BottomNavigationBarItem(
             icon: Icon(LucideIcons.newspaper),
             label: 'My Articles',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(LucideIcons.user),
+            label: 'Profile',
           ),
         ],
       ),

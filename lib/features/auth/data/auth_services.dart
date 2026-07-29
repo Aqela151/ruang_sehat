@@ -99,4 +99,33 @@ class AuthServices {
       throw Exception('Gagal mengabil profil');
     }
   }
+
+  // Update Profile
+  static Future<http.Response> updateProfile({
+    required String name,
+    required String username,
+    String? password,
+  }) async {
+    final url = Uri.parse('$authBaseUrl/profile');
+
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('token');
+
+    final body = {
+      "name": name,
+      "username": username,
+      if (password != null && password.isNotEmpty) "password": password,
+    };
+
+    print("BODY UPDATE PROFILE = $body");
+
+    return await http.put(
+      url,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode(body),
+    );
+  }
 }
